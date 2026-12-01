@@ -1,5 +1,5 @@
 const validatePhoneNumber = (phone) => {
-  if (phone === undefined || phone === null || phone.trim() === "") {
+  if (phone === undefined || phone === null || phone === "") {
     return {
       valid: true,
       phone: "",

@@ -1,5 +1,6 @@
 
 const BlockedTime = require("../models/BlockedTime");
+const Appointment = require("../models/Appointment");
 
 // Create blocked time
 exports.createBlockedTime = async (req, res) => {
@@ -27,6 +28,7 @@ exports.createBlockedTime = async (req, res) => {
       });
     }
 
+    // Check overlapping blocked periods
     const overlap = await BlockedTime.findOne({
       therapist: req.therapistId,
       startAt: { $lt: end },
@@ -40,6 +42,28 @@ exports.createBlockedTime = async (req, res) => {
       });
     }
 
+    // Check overlapping scheduled appointments
+    const appointments = await Appointment.find({
+      therapist: req.therapistId,
+      status: "scheduled",
+      date: { $lt: end },
+    });
+
+    const appointmentOverlap = appointments.some((appointment) => {
+      const appointmentEnd = new Date(
+        appointment.date.getTime() + appointment.duration * 60000
+      );
+
+      return appointment.date < end && appointmentEnd > start;
+    });
+
+    if (appointmentOverlap) {
+      return res.status(409).json({
+        success: false,
+        message: "This blocked time overlaps an existing appointment.",
+      });
+    }
+
     const blockedTime = await BlockedTime.create({
       therapist: req.therapistId,
       startAt: start,
@@ -48,15 +72,17 @@ exports.createBlockedTime = async (req, res) => {
       timezone,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Blocked time created successfully.",
       blockedTime,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Create blocked time error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to create blocked time.",
     });
   }
 };
@@ -68,15 +94,17 @@ exports.getBlockedTimes = async (req, res) => {
       therapist: req.therapistId,
     }).sort({ startAt: 1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: blockedTimes.length,
       blockedTimes,
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Get blocked times error:", error.message);
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to fetch blocked times.",
     });
   }
 };
@@ -96,14 +124,23 @@ exports.deleteBlockedTime = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Blocked time deleted successfully.",
     });
   } catch (error) {
-    res.status(500).json({
+    console.error("Delete blocked time error:", error.message);
+
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid blocked time ID.",
+      });
+    }
+
+    return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to delete blocked time.",
     });
   }
 };

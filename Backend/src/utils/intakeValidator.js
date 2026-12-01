@@ -1,6 +1,12 @@
-
 const validateClientIntake = (intake) => {
   const errors = [];
+
+  if (!intake || typeof intake !== "object" || Array.isArray(intake)) {
+    return {
+      isValid: false,
+      errors: ["Invalid intake information."],
+    };
+  }
 
   if (
     typeof intake.clientName !== "string" ||
@@ -11,7 +17,7 @@ const validateClientIntake = (intake) => {
 
   if (
     typeof intake.email !== "string" ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.email)
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(intake.email.trim())
   ) {
     errors.push("Please enter a valid email address.");
   }

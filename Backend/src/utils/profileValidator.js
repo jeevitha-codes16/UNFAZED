@@ -1,6 +1,12 @@
-
 const validateTherapistProfile = (profile) => {
   const errors = [];
+
+  if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+    return {
+      isValid: false,
+      errors: ["Invalid therapist profile information."],
+    };
+  }
 
   if (
     typeof profile.name !== "string" ||
@@ -12,15 +18,16 @@ const validateTherapistProfile = (profile) => {
   }
 
   if (
-    typeof profile.specialization !== "string" ||
-    profile.specialization.length > 100
+    profile.specialization !== undefined &&
+    (typeof profile.specialization !== "string" ||
+      profile.specialization.trim().length > 100)
   ) {
     errors.push("Specialization must be a string of up to 100 characters.");
   }
 
   if (
-    typeof profile.bio !== "string" ||
-    profile.bio.length > 1000
+    profile.bio !== undefined &&
+    (typeof profile.bio !== "string" || profile.bio.length > 1000)
   ) {
     errors.push("Bio must be a string of up to 1000 characters.");
   }

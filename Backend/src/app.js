@@ -8,8 +8,9 @@ const app = express();
 const authRoutes = require("./routes/authRoutes");
 const appointmentRoutes = require("./routes/appointmentRoutes");
 const clientRoutes = require("./routes/clientRoutes");
+const availabilityRoutes = require("./routes/availabilityRoutes");
 const authMiddleware = require("./middleware/auth");
-
+const blockedTimeRoutes = require("./routes/blockedTimeRoutes");
 const {
   getTherapistProfile,
   updateTherapistProfile,
@@ -42,8 +43,12 @@ app.use("/api/auth", authRoutes);
 
 // Appointment routes
 app.use("/api/appointments", appointmentRoutes);
+
+// Client routes
 app.use("/api/clients", clientRoutes);
 
+// Availability routes
+app.use("/api/availability", availabilityRoutes);
+app.use("/api/blocked-times", blockedTimeRoutes);
+
 module.exports = app;
-
-

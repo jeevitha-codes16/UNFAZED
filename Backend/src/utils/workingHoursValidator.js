@@ -19,6 +19,13 @@ const validateWorkingHours = (workingHours) => {
   const usedDays = new Set();
 
   for (const slot of workingHours) {
+    if (!slot || typeof slot !== "object" || Array.isArray(slot)) {
+      return {
+        valid: false,
+        message: "Each working hour must contain valid information.",
+      };
+    }
+
     if (!DAYS.includes(slot.day)) {
       return {
         valid: false,

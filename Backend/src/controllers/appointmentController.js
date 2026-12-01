@@ -1,58 +1,96 @@
 
 const Appointment = require("../models/Appointment");
+const {
+  isValidAppointmentStatus,
+} = require("../utils/appointmentStatus");
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Create appointment
 const createAppointment = async (req, res) => {
   try {
     const { clientName, clientEmail, date, duration, reason } = req.body;
 
-    if (!clientName?.trim() || !clientEmail?.trim() || !date) {
+    if (
+      typeof clientName !== "string" ||
+      !clientName.trim() ||
+      typeof clientEmail !== "string" ||
+      !clientEmail.trim() ||
+      !date
+    ) {
       return res.status(400).json({
         success: false,
         message: "Client name, email and appointment date are required.",
       });
     }
 
-    const appointmentDate = new Date(date);
-    const appointmentDuration = duration === undefined ? 60 : Number(duration);
+    const normalizedName = clientName.trim();
+    const email = clientEmail.trim().toLowerCase();
 
-    if (Number.isNaN(appointmentDate.getTime()) ||
-        appointmentDate <= new Date()) {
+    if (!EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid client email address.",
+      });
+    }
+
+    if (normalizedName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Client name cannot exceed 100 characters.",
+      });
+    }
+
+    const appointmentDate = new Date(date);
+    const appointmentDuration =
+      duration === undefined ? 60 : Number(duration);
+
+    if (
+      Number.isNaN(appointmentDate.getTime()) ||
+      appointmentDate <= new Date()
+    ) {
       return res.status(400).json({
         success: false,
         message: "Choose a valid future appointment date.",
       });
     }
 
-    if (!Number.isFinite(appointmentDuration) ||
-        appointmentDuration < 15 ||
-        appointmentDuration > 240) {
+    if (
+      !Number.isInteger(appointmentDuration) ||
+      appointmentDuration < 15 ||
+      appointmentDuration > 240
+    ) {
       return res.status(400).json({
         success: false,
         message: "Duration must be between 15 and 240 minutes.",
       });
     }
 
-    const email = clientEmail.trim().toLowerCase();
+    if (reason !== undefined && typeof reason !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Appointment reason must be text.",
+      });
+    }
+
     const endTime = new Date(
       appointmentDate.getTime() + appointmentDuration * 60000
     );
 
-    const existingAppointments = await Appointment.find({
-      therapist: req.therapistId,
-      status: "scheduled",
-      date: {
-        $lt: endTime,
-        $gte: new Date(appointmentDate.getTime() - 240 * 60000),
-      },
-    });
-
+   const existingAppointments = await Appointment.find({
+  therapist: req.therapistId,
+  status: "scheduled",
+  date: { $lt: endTime },
+});
     const conflict = existingAppointments.some((appointment) => {
       const existingEnd = new Date(
         appointment.date.getTime() + appointment.duration * 60000
       );
 
-      return appointmentDate < existingEnd && endTime > appointment.date;
+      return (
+        appointmentDate < existingEnd &&
+        endTime > appointment.date
+      );
     });
 
     if (conflict) {
@@ -64,11 +102,11 @@ const createAppointment = async (req, res) => {
 
     const appointment = await Appointment.create({
       therapist: req.therapistId,
-      clientName: clientName.trim(),
+      clientName: normalizedName,
       clientEmail: email,
       date: appointmentDate,
       duration: appointmentDuration,
-      reason: typeof reason === "string" ? reason.trim() : "",
+      reason: reason ? reason.trim() : "",
     });
 
     return res.status(201).json({
@@ -78,6 +116,7 @@ const createAppointment = async (req, res) => {
     });
   } catch (error) {
     console.error("Create appointment error:", error.message);
+
     return res.status(500).json({
       success: false,
       message: "Unable to create appointment.",
@@ -99,6 +138,7 @@ const getAppointments = async (req, res) => {
     });
   } catch (error) {
     console.error("Get appointments error:", error.message);
+
     return res.status(500).json({
       success: false,
       message: "Unable to fetch appointments.",
@@ -110,9 +150,8 @@ const getAppointments = async (req, res) => {
 const updateAppointmentStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    const allowedStatuses = ["scheduled", "completed", "cancelled"];
 
-    if (!allowedStatuses.includes(status)) {
+    if (!isValidAppointmentStatus(status)) {
       return res.status(400).json({
         success: false,
         message: "Status must be scheduled, completed or cancelled.",
@@ -142,6 +181,14 @@ const updateAppointmentStatus = async (req, res) => {
     });
   } catch (error) {
     console.error("Update appointment error:", error.message);
+
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid appointment ID.",
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Unable to update appointment.",
