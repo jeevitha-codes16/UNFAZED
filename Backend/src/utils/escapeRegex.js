@@ -1,0 +1,10 @@
+
+const escapeRegex = (value) => {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
+
+module.exports = escapeRegex;
