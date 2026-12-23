@@ -1,14 +1,20 @@
 
 import { useEffect, useState } from "react";
 import {
-  Users, Plus, Search, Pencil, Trash2,
-  X, Mail, Phone, RefreshCw
+  Users,
+  Plus,
+  Search,
+  Pencil,
+  Trash2,
+  X,
+  Mail,
+  Phone,
+  RefreshCw,
 } from "lucide-react";
 import "./Clients.css";
 
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+// Correct deployed backend URL
+const API_URL = "https://unfazed-backend-x0ac.onrender.com";
 
 export default function Clients({ token }) {
   const [clients, setClients] = useState([]);
@@ -32,6 +38,20 @@ export default function Clients({ token }) {
 
   const [form, setForm] = useState(emptyForm);
 
+  // Safely handle JSON and text responses
+  async function readResponse(response) {
+    const text = await response.text();
+
+    try {
+      return text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error(
+        `Server returned an invalid response (${response.status}). Check the API URL.`
+      );
+    }
+  }
+
+  // Load clients from backend
   async function loadClients() {
     setLoading(true);
     setError("");
@@ -43,10 +63,12 @@ export default function Clients({ token }) {
         search,
       });
 
-      if (status) params.set("status", status);
+      if (status) {
+        params.set("status", status);
+      }
 
       const response = await fetch(
-        `${API_URL}/api/clients?${params}`,
+        `${API_URL}/api/clients?${params.toString()}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -54,7 +76,7 @@ export default function Clients({ token }) {
         }
       );
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to load clients.");
@@ -63,7 +85,8 @@ export default function Clients({ token }) {
       setClients(data.clients || []);
       setTotalPages(data.totalPages || 1);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to connect to the server.");
+      setClients([]);
     } finally {
       setLoading(false);
     }
@@ -75,12 +98,13 @@ export default function Clients({ token }) {
 
   function openAddForm() {
     setEditingId(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm });
     setShowForm(true);
   }
 
   function openEditForm(client) {
     setEditingId(client._id);
+
     setForm({
       name: client.name || "",
       email: client.email || "",
@@ -88,11 +112,14 @@ export default function Clients({ token }) {
       notes: client.notes || "",
       status: client.status || "active",
     });
+
     setShowForm(true);
   }
 
+  // Add or update a client
   async function saveClient(event) {
     event.preventDefault();
+
     setSaving(true);
     setError("");
 
@@ -110,23 +137,25 @@ export default function Clients({ token }) {
         body: JSON.stringify(form),
       });
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to save client.");
       }
 
       setShowForm(false);
-      setForm(emptyForm);
+      setForm({ ...emptyForm });
       setEditingId(null);
+
       await loadClients();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to save client.");
     } finally {
       setSaving(false);
     }
   }
 
+  // Delete a client
   async function deleteClient(id) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this client?"
@@ -145,7 +174,7 @@ export default function Clients({ token }) {
         }
       );
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(data.message || "Unable to delete client.");
@@ -153,7 +182,7 @@ export default function Clients({ token }) {
 
       await loadClients();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to delete client.");
     }
   }
 
@@ -166,14 +195,19 @@ export default function Clients({ token }) {
           <p>Build meaningful connections with every client.</p>
         </div>
 
-        <button className="clients-primary" onClick={openAddForm}>
-          <Plus size={18} /> Add New Client
+        <button
+          className="clients-primary"
+          onClick={openAddForm}
+        >
+          <Plus size={18} />
+          Add New Client
         </button>
       </div>
 
       <div className="clients-toolbar">
         <div className="clients-search">
           <Search size={18} />
+
           <input
             value={search}
             placeholder="Search clients by name or email..."
@@ -200,6 +234,7 @@ export default function Clients({ token }) {
       {error && (
         <div className="clients-error">
           {error}
+
           <button onClick={() => setError("")}>
             <X size={16} />
           </button>
@@ -223,14 +258,21 @@ export default function Clients({ token }) {
         </div>
 
         {loading ? (
-          <div className="clients-empty">Loading clients...</div>
+          <div className="clients-empty">
+            Loading clients...
+          </div>
         ) : clients.length === 0 ? (
           <div className="clients-empty">
             <Users size={35} />
             <h3>No clients found</h3>
             <p>Add your first client or change your search.</p>
-            <button className="clients-primary" onClick={openAddForm}>
-              <Plus size={17} /> Add Client
+
+            <button
+              className="clients-primary"
+              onClick={openAddForm}
+            >
+              <Plus size={17} />
+              Add Client
             </button>
           </div>
         ) : (
@@ -274,7 +316,9 @@ export default function Clients({ token }) {
                       </td>
 
                       <td>
-                        <span className={`client-status ${client.status}`}>
+                        <span
+                          className={`client-status ${client.status}`}
+                        >
                           {client.status}
                         </span>
                       </td>
@@ -304,7 +348,9 @@ export default function Clients({ token }) {
             </div>
 
             <div className="clients-pagination">
-              <span>Page {page} of {totalPages}</span>
+              <span>
+                Page {page} of {totalPages}
+              </span>
 
               <div>
                 <button
@@ -338,8 +384,13 @@ export default function Clients({ token }) {
           >
             <div className="clients-modal-heading">
               <div>
-                <span className="clients-eyebrow">CLIENT DETAILS</span>
-                <h2>{editingId ? "Edit Client" : "Add New Client"}</h2>
+                <span className="clients-eyebrow">
+                  CLIENT DETAILS
+                </span>
+
+                <h2>
+                  {editingId ? "Edit Client" : "Add New Client"}
+                </h2>
               </div>
 
               <button
