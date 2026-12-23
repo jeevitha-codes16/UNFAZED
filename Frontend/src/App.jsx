@@ -1,10 +1,11 @@
 
 import { useState } from "react";
+import Auth from "./Auth";
 import {
   LayoutDashboard, CalendarDays, Users, Clock3, CreditCard,
   MessageCircle, Settings, Bell, Search, Plus, ArrowUpRight,
   ArrowDownRight, MoreHorizontal, Menu, X, Heart, ChevronRight,
-  Video, CheckCircle2
+  CheckCircle2, LogOut
 } from "lucide-react";
 import "./App.css";
 
@@ -41,7 +42,7 @@ const weeklyActivity = [
   { day: "Sun", height: 25 },
 ];
 
-function App() {
+function Dashboard({ therapist, onLogout }) {
   const [activePage, setActivePage] = useState("Overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -52,10 +53,15 @@ function App() {
     year: "numeric",
   });
 
+  const firstName = therapist?.name?.split(" ")[0] || "Therapist";
+
   return (
     <div className="app-shell">
       {sidebarOpen && (
-        <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+        <div
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
       <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
@@ -65,7 +71,10 @@ function App() {
             <h2>UNFAZED<span>.</span></h2>
             <small>THERAPIST SPACE</small>
           </div>
-          <button className="mobile-close" onClick={() => setSidebarOpen(false)}>
+          <button
+            className="mobile-close"
+            onClick={() => setSidebarOpen(false)}
+          >
             <X size={20} />
           </button>
         </div>
@@ -84,16 +93,22 @@ function App() {
             >
               <Icon size={19} />
               <span>{label}</span>
-              {label === "Messages" && <span className="nav-count">3</span>}
+              {label === "Messages" && (
+                <span className="nav-count">3</span>
+              )}
             </button>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
           <div className="workspace-label">PREFERENCES</div>
+
           <button
             className={`nav-link ${activePage === "Settings" ? "active" : ""}`}
-            onClick={() => setActivePage("Settings")}
+            onClick={() => {
+              setActivePage("Settings");
+              setSidebarOpen(false);
+            }}
           >
             <Settings size={19} />
             <span>Settings</span>
@@ -109,50 +124,88 @@ function App() {
           </div>
 
           <div className="profile-mini">
-            <div className="profile-avatar">JD</div>
-            <div className="profile-details">
-              <strong>Dr. Jane Doe</strong>
-              <small>Therapist</small>
+            <div className="profile-avatar">
+              {therapist?.name?.charAt(0)?.toUpperCase() || "T"}
             </div>
-            <MoreHorizontal size={20} />
+            <div className="profile-details">
+              <strong>{therapist?.name || "Therapist"}</strong>
+              <small>{therapist?.specialization || "Therapist"}</small>
+            </div>
+            <button
+              className="row-action"
+              onClick={onLogout}
+              title="Logout"
+              aria-label="Logout"
+            >
+              <LogOut size={19} />
+            </button>
           </div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <button className="mobile-menu" onClick={() => setSidebarOpen(true)}>
+          <button
+            className="mobile-menu"
+            onClick={() => setSidebarOpen(true)}
+          >
             <Menu size={22} />
           </button>
-          <div className="breadcrumb">Workspace <ChevronRight size={14} /> <strong>{activePage}</strong></div>
+
+          <div className="breadcrumb">
+            Workspace <ChevronRight size={14} /> <strong>{activePage}</strong>
+          </div>
+
           <div className="topbar-actions">
             <label className="search-box">
               <Search size={17} />
               <input placeholder="Search anything..." />
               <kbd>⌘ K</kbd>
             </label>
-            <button className="notification-button" aria-label="Notifications">
+
+            <button
+              className="notification-button"
+              aria-label="Notifications"
+            >
               <Bell size={19} />
               <span />
             </button>
-            <div className="top-avatar">JD</div>
+
+            <div className="top-avatar">
+              {therapist?.name?.charAt(0)?.toUpperCase() || "T"}
+            </div>
           </div>
         </header>
 
         <div className="dashboard-content">
           <section className="welcome-section">
             <div>
-              <div className="eyebrow"><span /> YOUR PRACTICE AT A GLANCE</div>
-              <h1>{activePage === "Overview" ? "Good evening, Jane" : activePage}</h1>
+              <div className="eyebrow">
+                <span /> YOUR PRACTICE AT A GLANCE
+              </div>
+
+              <h1>
+                {activePage === "Overview"
+                  ? `Good evening, ${firstName}`
+                  : activePage}
+              </h1>
+
               <p>
                 {activePage === "Overview"
                   ? "Here's what's happening with your practice today."
                   : `Manage your ${activePage.toLowerCase()} in one place.`}
               </p>
             </div>
+
             <div className="welcome-actions">
-              <span className="today-date"><CalendarDays size={16} /> {today}</span>
-              <button className="primary-button" onClick={() => setActivePage("Appointments")}>
+              <span className="today-date">
+                <CalendarDays size={16} /> {today}
+              </span>
+
+              <button
+                className="primary-button"
+                onClick={() => setActivePage("Appointments")}
+              >
                 <Plus size={17} /> New appointment
               </button>
             </div>
@@ -165,9 +218,13 @@ function App() {
                   <span>{title}</span>
                   <div className="stat-icon"><Icon size={19} /></div>
                 </div>
+
                 <div className="stat-value">{value}</div>
+
                 <div className={`stat-change ${positive ? "positive" : "negative"}`}>
-                  {positive ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+                  {positive
+                    ? <ArrowUpRight size={15} />
+                    : <ArrowDownRight size={15} />}
                   {change} <span>vs last month</span>
                 </div>
               </article>
@@ -181,21 +238,33 @@ function App() {
                   <h3>Session activity</h3>
                   <p>Your weekly session overview</p>
                 </div>
-                <button className="select-button">This week <ChevronRight size={14} /></button>
+                <button className="select-button">
+                  This week <ChevronRight size={14} />
+                </button>
               </div>
+
               <div className="chart-summary">
                 <strong>42 <span>sessions</span></strong>
                 <span className="chart-growth">↑ 12% this week</span>
               </div>
+
               <div className="chart">
                 <div className="chart-lines">
-                  <span>50</span><span>40</span><span>30</span><span>20</span><span>10</span>
+                  <span>50</span>
+                  <span>40</span>
+                  <span>30</span>
+                  <span>20</span>
+                  <span>10</span>
                 </div>
+
                 <div className="chart-bars">
                   {weeklyActivity.map((item) => (
                     <div className="bar-column" key={item.day}>
                       <div className="bar-track">
-                        <div className="bar-fill" style={{ height: `${item.height}%` }} />
+                        <div
+                          className="bar-fill"
+                          style={{ height: `${item.height}%` }}
+                        />
                       </div>
                       <span>{item.day}</span>
                     </div>
@@ -210,17 +279,29 @@ function App() {
                   <h3>Today's schedule</h3>
                   <p>Your upcoming sessions</p>
                 </div>
-                <button className="icon-button" aria-label="More options"><MoreHorizontal /></button>
+                <button className="icon-button" aria-label="More options">
+                  <MoreHorizontal />
+                </button>
               </div>
+
               <div className="schedule-highlight">
                 <div className="schedule-number">04</div>
-                <div><strong>Sessions today</strong><small>Stay focused, one session at a time.</small></div>
+                <div>
+                  <strong>Sessions today</strong>
+                  <small>Stay focused, one session at a time.</small>
+                </div>
               </div>
+
               <div className="schedule-footer">
                 <div className="avatar-stack">
-                  <span>AS</span><span>RM</span><span>PN</span><span>+1</span>
+                  <span>AS</span>
+                  <span>RM</span>
+                  <span>PN</span>
+                  <span>+1</span>
                 </div>
-                <button onClick={() => setActivePage("Appointments")}>View schedule <ArrowUpRight size={14} /></button>
+                <button onClick={() => setActivePage("Appointments")}>
+                  View schedule <ArrowUpRight size={14} />
+                </button>
               </div>
             </article>
           </section>
@@ -231,10 +312,15 @@ function App() {
                 <h3>Upcoming appointments</h3>
                 <p>Keep track of your client sessions</p>
               </div>
-              <button className="text-button" onClick={() => setActivePage("Appointments")}>
+
+              <button
+                className="text-button"
+                onClick={() => setActivePage("Appointments")}
+              >
                 View all <ArrowUpRight size={15} />
               </button>
             </div>
+
             <div className="table-wrapper">
               <table>
                 <thead>
@@ -246,19 +332,33 @@ function App() {
                     <th>ACTION</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {appointments.map((appointment) => (
                     <tr key={appointment.name}>
                       <td>
                         <div className="client-cell">
-                          <div className={`client-avatar ${appointment.color}`}>{appointment.initials}</div>
+                          <div className={`client-avatar ${appointment.color}`}>
+                            {appointment.initials}
+                          </div>
                           <strong>{appointment.name}</strong>
                         </div>
                       </td>
                       <td>{appointment.type}</td>
                       <td className="time-cell">{appointment.time}</td>
-                      <td><span className={`status ${appointment.status.toLowerCase()}`}>{appointment.status}</span></td>
-                      <td><button className="row-action" aria-label={`View ${appointment.name}`}><MoreHorizontal size={19} /></button></td>
+                      <td>
+                        <span className={`status ${appointment.status.toLowerCase()}`}>
+                          {appointment.status}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="row-action"
+                          aria-label={`View ${appointment.name}`}
+                        >
+                          <MoreHorizontal size={19} />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -268,7 +368,9 @@ function App() {
 
           <footer className="dashboard-footer">
             <span>© 2026 UNFAZED. Made for mindful practices.</span>
-            <span><span className="online-dot" /> All systems operational</span>
+            <span>
+              <span className="online-dot" /> All systems operational
+            </span>
           </footer>
         </div>
       </main>
@@ -276,4 +378,33 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  const [authData, setAuthData] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("unfazedAuth"));
+    } catch {
+      return null;
+    }
+  });
+
+  const handleLogin = (data) => {
+    localStorage.setItem("unfazedAuth", JSON.stringify(data));
+    setAuthData(data);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("unfazedAuth");
+    setAuthData(null);
+  };
+
+  if (!authData?.token) {
+    return <Auth onLogin={handleLogin} />;
+  }
+
+  return (
+    <Dashboard
+      therapist={authData.therapist}
+      onLogout={handleLogout}
+    />
+  );
+}
