@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Auth from "./Auth";
 import Clients from "./Clients";
+import Appointments from "./Appointments";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -70,7 +71,10 @@ function Dashboard({ therapist, onLogout }) {
   });
 
   const firstName = therapist?.name?.split(" ")[0] || "Therapist";
-  const token = JSON.parse(localStorage.getItem("unfazedAuth"))?.token;
+
+  const token = JSON.parse(
+    localStorage.getItem("unfazedAuth")
+  )?.token;
 
   return (
     <div className="app-shell">
@@ -208,6 +212,10 @@ function Dashboard({ therapist, onLogout }) {
 
           {activePage === "Clients" ? (
             <Clients token={token} />
+
+          ) : activePage === "Appointments" ? (
+            <Appointments token={token} />
+
           ) : activePage === "Overview" ? (
 
             <>
@@ -461,4 +469,3 @@ export default function App() {
     />
   );
 }
-

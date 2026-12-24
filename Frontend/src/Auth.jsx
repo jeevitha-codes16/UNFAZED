@@ -4,7 +4,7 @@ import axios from "axios";
 import { Heart, Mail, Lock, User, Stethoscope, ArrowRight } from "lucide-react";
 import "./Auth.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = "https://unfazed-backend-x0ac.onrender.com";
 
 export default function Auth({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -27,7 +27,8 @@ export default function Auth({ onLogin }) {
     setLoading(true);
 
     try {
-      const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const endpoint =
+        mode === "login" ? "/api/auth/login" : "/api/auth/register";
 
       const response = await axios.post(`${API_URL}${endpoint}`, form);
 
@@ -39,8 +40,8 @@ export default function Auth({ onLogin }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        err.response?.data?.errors?.[0]?.msg ||
-        "Unable to connect to the server."
+          err.response?.data?.errors?.[0]?.msg ||
+          "Unable to connect to the server."
       );
     } finally {
       setLoading(false);
@@ -57,6 +58,7 @@ export default function Auth({ onLogin }) {
         </div>
 
         <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
+
         <p className="auth-subtitle">
           {mode === "login"
             ? "Sign in to manage your practice."
@@ -69,13 +71,24 @@ export default function Auth({ onLogin }) {
               <label>Full name</label>
               <div className="auth-input">
                 <User size={18} />
-                <input name="name" placeholder="Your full name" value={form.name} onChange={handleChange} required />
+                <input
+                  name="name"
+                  placeholder="Your full name"
+                  value={form.name}
+                  onChange={handleChange}
+                  required
+                />
               </div>
 
               <label>Specialization</label>
               <div className="auth-input">
                 <Stethoscope size={18} />
-                <input name="specialization" placeholder="e.g. Clinical Psychology" value={form.specialization} onChange={handleChange} />
+                <input
+                  name="specialization"
+                  placeholder="e.g. Clinical Psychology"
+                  value={form.specialization}
+                  onChange={handleChange}
+                />
               </div>
             </>
           )}
@@ -83,34 +96,57 @@ export default function Auth({ onLogin }) {
           <label>Email address</label>
           <div className="auth-input">
             <Mail size={18} />
-            <input name="email" type="email" placeholder="you@example.com" value={form.email} onChange={handleChange} required />
+            <input
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              value={form.email}
+              onChange={handleChange}
+              required
+            />
           </div>
 
           <label>Password</label>
           <div className="auth-input">
             <Lock size={18} />
-            <input name="password" type="password" placeholder="At least 8 characters" value={form.password} onChange={handleChange} minLength={mode === "register" ? 8 : 1} required />
+            <input
+              name="password"
+              type="password"
+              placeholder="At least 8 characters"
+              value={form.password}
+              onChange={handleChange}
+              minLength={mode === "register" ? 8 : 1}
+              required
+            />
           </div>
 
           {error && <div className="auth-error">{error}</div>}
 
           <button className="auth-submit" type="submit" disabled={loading}>
-            {loading ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+                ? "Sign in"
+                : "Create account"}
             {!loading && <ArrowRight size={17} />}
           </button>
         </form>
 
         <div className="auth-switch">
           {mode === "login" ? "New to UNFAZED?" : "Already have an account?"}
-          <button onClick={() => {
-            setMode(mode === "login" ? "register" : "login");
-            setError("");
-          }}>
+          <button
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}
+          >
             {mode === "login" ? "Create account" : "Sign in"}
           </button>
         </div>
 
-        <p className="auth-footer">© 2026 UNFAZED. Made for mindful practices.</p>
+        <p className="auth-footer">
+          © 2026 UNFAZED. Made for mindful practices.
+        </p>
       </div>
     </div>
   );
